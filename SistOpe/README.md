@@ -275,7 +275,9 @@ sudo apt install g++ make python3 python3-matplotlib
 ```
 Los scripts Python se ejecutan directamente (tienen `#!/usr/bin/env python3` y permiso de ejecución), por lo que usan el `python3` del `PATH`.
 
-## 9. Compilación y ejecución
+## 9. Configuración, compilación y ejecución
+
+**Configuración:** el archivo `.env` ya viene listo para probar el sistema (con rutas relativas a `SistOpe`), por lo que no es necesario editarlo.
 
 Desde la carpeta `SistOpe` (donde están el `Makefile` y el `.env`):
 
@@ -289,6 +291,12 @@ make clean && make
 | `-u` | Nombre de usuario |
 | `-p` | Contraseña |
 | `-f` | Archivo de trabajo (para "Conteo sobre texto") |
+
+**Cambiar un valor:** se puede editar el `.env` o definir la variable al momento de ejecutar. Lo segundo tiene prioridad, ya que el `.env` no sobrescribe las variables que ya existen en el entorno (ver sección 7), y los programas hijos también heredan ese valor. Por ejemplo, para usar el buscador con una caché de 5 consultas y un máximo de 5 resultados (solo en esa ejecución):
+
+```bash
+CACHE_SIZE=5 TOPK=5 ./target/sistope -u lvc -p 1001 -f db/entrada.txt
+```
 
 **Primer uso del buscador:** el índice no se versiona; generarlo con la opción 8 (o `./target/util/indexer`). Luego, en la opción 10, escribir consultas y `salir` para terminar.
 
