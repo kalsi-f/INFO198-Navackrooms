@@ -167,6 +167,8 @@ void main_menu(vector<Profile>& profiles, Users& users, int userId, const string
         {"Conteo sobre archivo", getEnvVar("COUNT_PROGRAM"), {}},
         {"Crear índice invertido", getEnvVar("INDEX_PROGRAM"), {}},
         {"Estadisticas del juego multiplayer", getEnvVar("PATH_PYTHON_ESTADISTICAS"), {}},
+        {"Buscador SistOpe", getEnvVar("PATH_BUSCADOR"), {}},
+        {"Análisis de rendimiento del índice invertido", getEnvVar("PATH_ANALISIS_RENDIMIENTO"), {}},
     };
 
     program_menu(

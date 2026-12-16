@@ -14,23 +14,20 @@ static const unsigned char UTF8_LATIN = 0xC3;
 static const unsigned char UTF8_TIMES = 0x97;   // C3 97 = '×', no es letra
 static const unsigned char UTF8_DIVIDE = 0xB7;  // C3 B7 = '÷', no es letra
 
-static void addWord(string& word, unordered_map<string, int>& counts) {
-    if (!word.empty()) {
-        counts[word]++;
-        word.clear();
-    }
-}
-
-bool countWords(const string& path, unordered_map<string, int>& counts) {
-    ifstream file(path, ios::binary);
-    if (!file.is_open()) return false;
-
-    // Leemos el libro entero de una vez: es mucho mas rapido que caracter a caracter
-    stringstream buffer;
-    buffer << file.rdbuf();
-    const string text = buffer.str();
-
+// Recorre el texto y llama a onWord(palabra) por cada palabra encontrada.
+// La usan countWords (libros) y splitWords (consultas del buscador): asi una consulta
+// se normaliza EXACTAMENTE igual que las palabras guardadas en el indice.
+template <typename OnWord>
+static void forEachWord(const string& text, OnWord onWord) {
     string word;
+    // Termina la palabra en curso (si hay una) y se la entrega a onWord
+    auto addWord = [&]() {
+        if (!word.empty()) {
+            onWord(word);
+            word.clear();
+        }
+    };
+
     for (size_t i = 0; i < text.size(); i++) {
         unsigned char c = text[i];
 
@@ -41,7 +38,7 @@ bool countWords(const string& path, unordered_map<string, int>& counts) {
             unsigned char next = text[i + 1];
 
             if (next == UTF8_TIMES || next == UTF8_DIVIDE) {
-                addWord(word, counts);
+                addWord();
             }
             else {
                 if (next >= 0x80 && next <= 0x9E) next += 0x20;  // Ñ -> ñ, Á -> á
@@ -52,10 +49,29 @@ bool countWords(const string& path, unordered_map<string, int>& counts) {
         }
         else {
             // espacio, salto de linea, puntuacion o cualquier otro simbolo: termina la palabra
-            addWord(word, counts);
+            addWord();
         }
     }
-    addWord(word, counts);  // la ultima palabra del archivo
+    addWord();  // la ultima palabra del texto
+}
 
+bool countWords(const string& path, unordered_map<string, int>& counts) {
+    ifstream file(path, ios::binary);
+    if (!file.is_open()) return false;
+
+    // Leemos el libro entero de una vez: es mucho mas rapido que caracter a caracter
+    stringstream buffer;
+    buffer << file.rdbuf();
+
+    forEachWord(buffer.str(), [&](const string& word) { counts[word]++; });
     return true;
+}
+
+vector<string> splitWords(const string& text) {
+    vector<string> words;
+    forEachWord(text, [&](const string& word) {
+        for (const string& w : words) if (w == word) return;  // sin repetidas
+        words.push_back(word);
+    });
+    return words;
 }

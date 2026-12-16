@@ -111,9 +111,11 @@ def main() -> int:
     players_with_rolls = sorted(rolls_by_player)
     fig, ax = plt.subplots()
     if players_with_rolls:
-        ax.boxplot([rolls_by_player[p] for p in players_with_rolls], labels=players_with_rolls,
+        ax.boxplot([rolls_by_player[p] for p in players_with_rolls],
                    showmeans=True, patch_artist=True,
                    boxprops={"facecolor": "#d9e9f7"}, medianprops={"color": "#e07b24", "linewidth": 2})
+        # Etiquetas aparte: boxplot(labels=...) cambio de nombre entre versiones de matplotlib
+        ax.set_xticks(range(1, len(players_with_rolls) + 1), players_with_rolls)
     else:
         ax.text(.5, .5, "No hay resultados de dado asociados a jugadores", ha="center", va="center")
         ax.set_axis_off()
