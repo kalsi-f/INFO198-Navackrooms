@@ -10,6 +10,7 @@ from pathlib import Path
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib.ticker import MaxNLocator
 
 
 FMT = "%Y-%m-%d %H:%M:%S"
@@ -47,7 +48,8 @@ def parse_log(path: Path):
                     parsed_id = len(matches) + 1
                 current = {"id": parsed_id, "start": when, "end": None,
                            "players": defaultdict(set), "winner": None, "turns": [],
-                           "actions": [], "dice": [], "dice_by_player": defaultdict(list)}
+                           "actions": [], "dice": [], "dice_by_player": defaultdict(list),
+                           "advances": []}
                 matches.append(current)
             if current is None:
                 continue
@@ -69,6 +71,13 @@ def parse_log(path: Path):
                     current["winner"] = value[len("Gana equipo "):].strip()
                 elif team != "-":
                     current["winner"] = team
+            elif action == "AVANCE":
+                # valor "0 -> 3": posicion del equipo antes y despues del lanzamiento
+                try:
+                    before, after = (int(x) for x in value.split("->"))
+                    current["advances"].append((when, team, before, after))
+                except ValueError:
+                    issues.append(f"línea {line_no}: AVANCE con formato inválido (se espera 'a -> b')")
             elif action == "CIERRE":
                 current["end"] = when
     return matches, issues
@@ -173,13 +182,80 @@ def main() -> int:
     ax.set(title="Avance aportado por jugador", xlabel="Jugador", ylabel="Avance acumulado (casillas)")
     fig.tight_layout(); fig.savefig(out / "05_avance_aportado_por_jugador.png", dpi=150); plt.close(fig)
 
+    # GRAFICO 6: Tiempo de respuesta = hora de la ACCION - hora del TURNO del mismo jugador
+    response_by_player = defaultdict(list)
+    for match in matches:
+        events = sorted([(t, "TURNO", p) for t, p in match["turns"]] +
+                        [(t, "ACCION", p) for t, p in match["actions"]])
+        turn_start = {}
+        for when, kind, player in events:
+            if kind == "TURNO":
+                turn_start[player] = when
+            elif player in turn_start:
+                response_by_player[player].append((when - turn_start.pop(player)).total_seconds())
+    players_rt = sorted(response_by_player)
+    fig, ax = plt.subplots()
+    if players_rt:
+        data = [response_by_player[p] for p in players_rt]
+        ax.boxplot(data, showmeans=True, patch_artist=True,
+                   boxprops={"facecolor": "#e3f1e4"}, medianprops={"color": "#c0392b", "linewidth": 2},
+                   meanprops={"marker": "D", "markerfacecolor": "#1d2bd8", "markeredgecolor": "#1d2bd8"})
+        ax.set_xticks(range(1, len(players_rt) + 1),
+                      [f"{p}\n(n={len(response_by_player[p])}, prom. {sum(response_by_player[p]) / len(response_by_player[p]):.1f} s)"
+                       for p in players_rt])
+    else:
+        ax.text(.5, .5, "Faltan eventos TURNO/ACCION para calcular tiempos", ha="center", va="center")
+        ax.set_axis_off()
+    ax.set(title="Tiempo de respuesta de jugadores (inicio del turno a lanzamiento)",
+           xlabel="Jugador", ylabel="Tiempo de respuesta (segundos)")
+    fig.tight_layout(); fig.savefig(out / "06_tiempo_respuesta.png", dpi=150); plt.close(fig)
+
+    # GRAFICO 7: Evolucion de la carrera: posicion de cada equipo despues de cada lanzamiento, una partida por panel
+    with_advances = [m for m in finished if m["advances"]]
+    goal = int(os.environ.get("GAME_BOARD_GOAL", "0") or 0)
+    if with_advances:
+        cols = min(5, len(with_advances))
+        rows = (len(with_advances) + cols - 1) // cols
+        fig, axes = plt.subplots(rows, cols, figsize=(3.2 * cols, 2.9 * rows + 0.8), sharey=True, squeeze=False)
+        teams_all = sorted({team for m in with_advances for _, team, _, _ in m["advances"]})
+        colors = dict(zip(teams_all, ["#1d2bd8", "#e07b24", "#2e9e5b", "#c0392b"] * 4))
+        for ax, match in zip(axes.flat, with_advances):
+            for team in teams_all:
+                points = [(0, 0)]
+                for i, (_, t, _, after) in enumerate(match["advances"], 1):
+                    if t == team:
+                        points.append((i, after))
+                if len(points) > 1:
+                    xs, ys = zip(*points)
+                    ax.step(xs, ys, where="post", color=colors[team], linewidth=2, label=team)
+            if goal:
+                ax.axhline(goal, color="gray", linestyle="--", linewidth=1)
+            ax.set_title(f"Partida {match['id']} · gana {match['winner'] or '?'}", fontsize=10)
+            ax.set_xlabel("Lanzamiento", fontsize=9)
+            ax.xaxis.set_major_locator(MaxNLocator(integer=True))
+        for ax in axes.flat[len(with_advances):]:
+            ax.set_axis_off()
+        for ax in axes[:, 0]:
+            ax.set_ylabel("Casilla")
+        handles, labels = axes.flat[0].get_legend_handles_labels()
+        if goal:
+            handles.append(plt.Line2D([], [], color="gray", linestyle="--")); labels.append(f"Meta ({goal})")
+        fig.legend(handles, labels, loc="upper right", ncol=len(labels))
+        fig.suptitle("Evolución de la carrera por partida", x=0.01, ha="left", fontsize=13)
+        fig.tight_layout(rect=(0, 0, 1, 0.95))
+    else:
+        fig, ax = plt.subplots()
+        ax.text(.5, .5, "No hay eventos AVANCE para reconstruir la carrera", ha="center", va="center")
+        ax.set_axis_off()
+    fig.savefig(out / "07_evolucion_carrera.png", dpi=150); plt.close(fig)
+
     player_count = len({p for m in matches for group in m["players"].values() for p in group})
     team_count = len({team for m in matches for team in m["players"]})
     event_count = sum(1 for line in path.open(encoding="utf-8") if line.strip())
     print(f"Archivo procesado: {path}")
     print(f"Partidas identificadas: {len(matches)} ({len(finished)} finalizadas); jugadores: {player_count}; equipos: {team_count}; eventos: {event_count}")
-    print("Estadísticas generadas: distribución de dados por jugador, victorias, duración, frecuencia de dados y avance aportado por jugador.")
-    print(f"Gráficos generados: 5; ubicación: {out.resolve()}")
+    print("Estadísticas generadas: distribución de dados por jugador, victorias, duración, frecuencia de dados y avance aportado por jugador, tiempo de respuesta y evolución de la carrera.")
+    print(f"Gráficos generados: 7; ubicación: {out.resolve()}")
     return 0
 
 

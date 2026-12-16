@@ -203,7 +203,7 @@ Resultados reales (46 libros, ~50 MB, CPU de 22 hilos lógicos, WSL2):
 
 ## 6. Estadísticas del juego multiplayer (Entrega 4, Problema 2 B)
 
-La opción 9 ejecuta `PATH_PYTHON_ESTADISTICAS`, que lee el log real del juego (`PATH_LOG_JUEGO`) y genera los 5 gráficos en una sola ejecución, en `PATH_GRAFICOS_JUEGO`.
+La opción 9 ejecuta `PATH_PYTHON_ESTADISTICAS`, que lee el log real del juego (`PATH_LOG_JUEGO`) y genera los 7 gráficos en una sola ejecución, en `PATH_GRAFICOS_JUEGO`.
 
 **Log del juego:** `id_partida;fecha_hora;jugador;equipo;accion;valor`. Se agregó `id_partida` (0 = eventos fuera de una partida, como conexiones) y eventos como `INICIO_PARTIDA`, `TURNO`, `RESULTADO_ACCION` (valor del dado), `AVANCE`, `RESULTADO_FINAL` (equipo ganador) y `CIERRE`. El script valida cada línea (cantidad de campos, fecha) e informa si faltan datos para alguna estadística (partidas sin cierre, sin ganador, sin dados).
 
@@ -216,12 +216,16 @@ Datos actuales: **10 partidas finalizadas, 4 jugadores, 2 equipos, 822 eventos**
 | 3 | Duración de partidas | Ver cuánto dura una partida y su variación | `INICIO_PARTIDA` y `CIERRE` | `cierre − inicio` en minutos; línea de promedio | Líneas | Entre ~1,7 y ~2,7 min, promedio ~2,3 min |
 | 4 | Frecuencia de resultados del dado | Verificar la distribución del dado | `RESULTADO_ACCION` | Conteo por cara (1 a `GAME_DICE_FACES`) | Barras | 153 lanzamientos; el 1 sale menos (16) y el 2 y 3 más (33). Con pocos datos es esperable que no sea uniforme |
 | 5 | Avance aportado por jugador | Medir la contribución de cada jugador a su equipo | `jugador`, `RESULTADO_ACCION` | Suma de los valores del dado por jugador (casillas avanzadas) | Barras | jorge (157) y javier (139), ambos del Equipo 1, son los que más aportan, lo que explica las victorias de su equipo |
+| 6 | Tiempo de respuesta de jugadores | Medir cuánto tarda cada jugador en actuar en su turno | `TURNO` y `ACCION` del mismo jugador | `hora ACCION − hora TURNO` en segundos, por jugador | Cajas y bigotes (rombo = promedio) | 153 turnos; los 4 jugadores promedian entre 6,9 y 7,2 s (rango 4 a 11 s): ninguno retrasa el juego más que otro |
+| 7 | Evolución de la carrera | Ver cómo se desarrolla cada partida y si hay remontadas | `AVANCE` (`antes -> después`), equipo, `RESULTADO_FINAL` | Posición de cada equipo después de cada lanzamiento, una partida por panel, con la meta | Líneas escalonadas | El Equipo 1 lanza primero en las 10 partidas y suele ir adelante desde el inicio (ventaja del primer turno, coherente con sus 7 victorias); en las partidas 5, 7 y 10 el Equipo 2 remonta al final |
 
 ![Dado por jugador](db/resultados/estadisticas_juego/01_distribucion_dado_por_jugador.png)
 ![Partidas ganadas](db/resultados/estadisticas_juego/02_partidas_ganadas.png)
 ![Duración](db/resultados/estadisticas_juego/03_duracion_partidas.png)
 ![Resultados del dado](db/resultados/estadisticas_juego/04_resultados_dado.png)
 ![Avance por jugador](db/resultados/estadisticas_juego/05_avance_aportado_por_jugador.png)
+![Tiempo de respuesta](db/resultados/estadisticas_juego/06_tiempo_respuesta.png)
+![Evolución de la carrera](db/resultados/estadisticas_juego/07_evolucion_carrera.png)
 
 ## 7. Variables de entorno
 
