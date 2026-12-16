@@ -184,4 +184,8 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    code = main()
+    # El menu C++ limpia la pantalla al volver: pausa para que se alcance a leer el resumen (2.B.10)
+    if sys.stdin.isatty():
+        input("Presione ENTER para continuar...")
+    raise SystemExit(code)

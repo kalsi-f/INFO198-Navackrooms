@@ -11,3 +11,7 @@
 {"fecha_hora":"2026-12-16 17:24:36.058","pid":9449,"query":"amor corazón","origen_respuesta":"MOTOR_BUSQUEDA","tiempo_cache_ms":0.017,"tiempo_motor_ms":0.022,"tiempo_total_ms":0.195,"cantidad_resultados":3}
 {"fecha_hora":"2026-12-16 17:24:36.058","pid":9449,"query":"amor corazón","origen_respuesta":"CACHE","tiempo_cache_ms":0.004,"tiempo_motor_ms":0.000,"tiempo_total_ms":0.093,"cantidad_resultados":3}
 {"fecha_hora":"2026-12-16 17:24:36.058","pid":9449,"query":"xyz123","origen_respuesta":"MOTOR_BUSQUEDA","tiempo_cache_ms":0.007,"tiempo_motor_ms":0.006,"tiempo_total_ms":0.120,"cantidad_resultados":0}
+{"fecha_hora":"2026-12-16 17:35:33.498","pid":10892,"query":"hola","origen_respuesta":"MOTOR_BUSQUEDA","tiempo_cache_ms":0.041,"tiempo_motor_ms":0.040,"tiempo_total_ms":0.695,"cantidad_resultados":3}
+{"fecha_hora":"2026-12-16 17:35:42.209","pid":10892,"query":"hola","origen_respuesta":"CACHE","tiempo_cache_ms":0.021,"tiempo_motor_ms":0.000,"tiempo_total_ms":0.222,"cantidad_resultados":3}
+{"fecha_hora":"2026-12-16 17:35:51.531","pid":10892,"query":"donquijote","origen_respuesta":"MOTOR_BUSQUEDA","tiempo_cache_ms":0.033,"tiempo_motor_ms":0.025,"tiempo_total_ms":0.418,"cantidad_resultados":0}
+{"fecha_hora":"2026-12-16 17:35:55.768","pid":10892,"query":"donquijote","origen_respuesta":"CACHE","tiempo_cache_ms":0.019,"tiempo_motor_ms":0.000,"tiempo_total_ms":0.346,"cantidad_resultados":0}
