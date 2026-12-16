@@ -6,6 +6,8 @@
 #include <cerrno>
 #include <csignal>
 #include <ctime>
+#include <climits>
+#include <filesystem>
 #include <iomanip>
 #include <iostream>
 #include <netinet/in.h>
@@ -26,16 +28,58 @@ string getTeamName(int team) {
     return "Equipo " + to_string(team + 1);
 }
 
+// Recupera el mayor ID ya registrado para continuar 
+int lastMatchId(const string& path) {
+    ifstream input(path);
+    if (!input) {
+        if (filesystem::exists(path))
+            throw runtime_error("No se pudo leer GAME_LOG_FILE para recuperar el ID: " + path);
+        return 0;
+    }
+
+    int maximumId = 0;
+    int legacyMatches = 0;
+    string line;
+    while (getline(input, line)) {
+        vector<string> fields;
+        string field;
+        istringstream row(line);
+        while (getline(row, field, ';')) fields.push_back(field);
+
+        if (fields.size() == 6) {
+            try {
+                size_t consumed = 0;
+                long long value = stoll(fields[0], &consumed);
+                if (consumed == fields[0].size() && value >= 0) {
+                    if (value > INT_MAX)
+                        throw runtime_error("ID de partida supera el rango entero: " + fields[0]);
+                    maximumId = max(maximumId, static_cast<int>(value));
+                }
+            } catch (const invalid_argument&) {
+                // Ignora filas dañadas o que no comienzan con un ID.
+            } catch (const out_of_range&) {
+                throw runtime_error("ID de partida fuera de rango en GAME_LOG_FILE: " + fields[0]);
+            }
+        } else if (fields.size() == 5 && fields[3] == "INICIO_PARTIDA") {
+            // Cuenta partidas antiguas de cinco campos para no reutilizar esos números.
+            ++legacyMatches;
+        }
+    }
+    if (!input.eof()) throw runtime_error("Error al leer GAME_LOG_FILE: " + path);
+    return max(maximumId, legacyMatches);
+}
+
 // registro y formato de logs
 void logEvent(GameState& game, const string& player, int team,
                const string& action, const string& details) {
+    if (action == "INICIO_PARTIDA") ++game.matchId;
     string logDetails = details;
     for (char& character : logDetails)
         if (character == '\n' || character == '\r') character = ' ';
     time_t now = time(nullptr);
     tm timestamp{};
     localtime_r(&now, &timestamp);
-    game.logFile << put_time(&timestamp, "%Y-%m-%d %H:%M:%S") << ';' << player << ';'
+    game.logFile << game.matchId << ';' << put_time(&timestamp, "%Y-%m-%d %H:%M:%S") << ';' << player << ';'
                 << getTeamName(team) << ';' << action << ';' << logDetails << '\n';
     game.logFile.flush();
     if (!game.logFile) throw runtime_error("No se pudo escribir el log del juego.");
@@ -341,15 +385,16 @@ int main() {
     int result = 0;
     try {
         game.port = gameNumber(getEnvVar("GAME_PORT"), 1024, 65535, "GAME_PORT");
-        game.minTeams = gameNumber(getEnvVar("GAME_MIN_TEAMS"), 2, 16, "GAME_MIN_TEAMS");
-        game.maxTeams = gameNumber(getEnvVar("GAME_MAX_TEAMS"), game.minTeams, 16, "GAME_MAX_TEAMS");
+        game.minTeams = gameNumber(getEnvVar("GAME_MIN_TEAMS"), 2, INT_MAX, "GAME_MIN_TEAMS");
+        game.maxTeams = gameNumber(getEnvVar("GAME_MAX_TEAMS"), game.minTeams, INT_MAX, "GAME_MAX_TEAMS");
         game.positions.assign(game.maxTeams, 0);
-        game.minPerTeam = gameNumber(getEnvVar("GAME_MIN_PER_TEAM"), 1, 32, "GAME_MIN_PER_TEAM");
-        game.maxPerTeam = gameNumber(getEnvVar("GAME_MAX_PER_TEAM"), game.minPerTeam, 32, "GAME_MAX_PER_TEAM");
+        game.minPerTeam = gameNumber(getEnvVar("GAME_MIN_PER_TEAM"), 1, INT_MAX, "GAME_MIN_PER_TEAM");
+        game.maxPerTeam = gameNumber(getEnvVar("GAME_MAX_PER_TEAM"), game.minPerTeam, INT_MAX, "GAME_MAX_PER_TEAM");
         game.goal = gameNumber(getEnvVar("GAME_BOARD_GOAL"), 1, 1000000, "GAME_BOARD_GOAL");
         game.diceFaces = gameNumber(getEnvVar("GAME_DICE_FACES"), 1, 1000, "GAME_DICE_FACES");
         string path = getEnvVar("GAME_LOG_FILE");
         if (path.empty()) throw runtime_error("GAME_LOG_FILE no puede estar vacia.");
+        game.matchId = lastMatchId(path);
         game.logFile.open(path, ios::app);
         if (!game.logFile) throw runtime_error("No se pudo abrir GAME_LOG_FILE: " + path);
         openServer(game);

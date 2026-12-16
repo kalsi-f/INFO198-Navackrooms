@@ -6,7 +6,7 @@
 using namespace std;
 
 const int MAX_PROFILE_NAME = 20;   
-const int MAX_OPTIONS = 8;   
+const int MAX_OPTIONS = 9;   
 
 struct Profile {
     char name[MAX_PROFILE_NAME];          // ej: "ADMIN", "GENERAL"

@@ -21,6 +21,7 @@ struct GamePlayer {
 // configuracion de partida
 struct GameState {
     int serverSocket = -1;
+    int matchId = 0;
     int port = 0;
     int minTeams = 0;
     int maxTeams = 0;
